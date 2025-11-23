@@ -1,0 +1,11 @@
+flask
+flask-socketio
+eventlet
+tensorflow-cpu
+opencv-python
+scikit-image
+pandas
+scikit-learn
+matplotlib
+numpy
+pillow

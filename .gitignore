@@ -1,0 +1,37 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.db
+*.sqlite3
+*.h5
+*.md text eol=lf
+*.py text eol=lf
+
+# Jupyter
+.ipynb_checkpoints/
+
+# VS Code
+.vscode/
+
+# Dataset and model artifacts
+dataset/metadata.csv
+fm_predictor.h5
+m_sand_dataset-*/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Flask
+instance/
+*.pid
+
+# Misc
+.env
+*.bak

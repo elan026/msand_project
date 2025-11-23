@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>M-Sand FM Predictor</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 30px; background: #f8f9fa; }
+    h2 { color: #2a2a2a; }
+    .card {
+      background: white; padding: 20px; border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+      max-width: 500px; margin: auto; text-align: center;
+    }
+    input[type=file] { margin-top: 10px; }
+    button {
+      background: #007bff; color: white; border: none;
+      padding: 10px 20px; border-radius: 8px;
+      margin-top: 15px; cursor: pointer; font-size: 15px;
+    }
+    #result { margin-top: 20px; }
+    img { width: 100%; border-radius: 10px; margin-top: 15px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>M-Sand Fineness Modulus Prediction</h2>
+    <form id="uploadForm">
+      <input type="file" id="imageInput" name="image" accept="image/*" required>
+      <br>
+      <button type="submit">Predict FM</button>
+    </form>
+    <div id="result"></div>
+    <div id="preview"></div>
+  </div>
+
+<script>
+const form = document.getElementById("uploadForm");
+const resultDiv = document.getElementById("result");
+const previewDiv = document.getElementById("preview");
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fileInput = document.getElementById("imageInput");
+  if (!fileInput.files.length) return;
+
+  const file = fileInput.files[0];
+  const formData = new FormData();
+  formData.append("image", file);
+
+  const imgURL = URL.createObjectURL(file);
+  previewDiv.innerHTML = `<img src="${imgURL}" alt="Uploaded Sample"/>`;
+
+  resultDiv.innerHTML = "<p>⏳ Processing...</p>";
+
+  const res = await fetch("/api/predict-fm", {
+    method: "POST",
+    body: formData
+  });
+
+  const data = await res.json();
+  if (data.error) {
+    resultDiv.innerHTML = `<p style="color:red;">${data.error}</p>`;
+  } else {
+    resultDiv.innerHTML = `
+      <h3>Predicted Fineness Modulus: <b>${data.predicted_fm}</b></h3>
+      <p>Classified as <b>${data.zone}</b></p>
+      <p>Saved to DB id: ${data.db_id}</p>
+    `;
+  }
+});
+</script>
+</body>
+</html>

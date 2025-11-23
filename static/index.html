@@ -1,0 +1,101 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>M-Sand IoT Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 16px; }
+    .row { display:flex; gap:16px; flex-wrap:wrap; }
+    .card { padding:12px; border-radius:8px; box-shadow: 0 1px 6px rgba(0,0,0,0.08); background:#fff; }
+    #charts { width: 800px; max-width:100%; }
+    table { border-collapse: collapse; width:100%; }
+    th,td { padding:6px 8px; border-bottom:1px solid #eee; }
+  </style>
+</head>
+<body>
+  <h2>M-Sand IoT Dashboard</h2>
+  <div class="row">
+    <div class="card" style="flex:1 1 300px;">
+      <h4>Latest Readings</h4>
+      <table id="readingsTable">
+        <thead><tr><th>Time</th><th>T(°C)</th><th>RH(%)</th><th>Weight(g)</th><th>Moist(%)</th><th>FM</th><th>Zone</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card" id="charts">
+      <h4>Live Charts</h4>
+      <canvas id="chartTemp" height="120"></canvas>
+      <canvas id="chartMoist" height="120" style="margin-top:12px;"></canvas>
+    </div>
+  </div>
+  <p><a href="/upload">Go to FM prediction upload page</a></p>
+
+<script>
+let readings = [];
+
+async function fetchRecent() {
+  const res = await fetch('/api/readings?limit=50');
+  const data = await res.json();
+  readings = data.reverse(); // oldest -> newest
+  renderTable();
+  updateCharts();
+}
+
+function renderTable() {
+  const tbody = document.querySelector('#readingsTable tbody');
+  tbody.innerHTML = '';
+  const last = readings.slice(-10).reverse();
+  for (const r of last) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${new Date(r.ts).toLocaleString()}</td>
+                    <td>${r.temperature ? r.temperature.toFixed(2) : '-'}</td>
+                    <td>${r.humidity ? r.humidity.toFixed(2) : '-'}</td>
+                    <td>${r.weight_g ? r.weight_g.toFixed(2) : '-'}</td>
+                    <td>${r.moisture_pct ? r.moisture_pct.toFixed(2) : '-'}</td>
+                    <td>${r.predicted_fm ? r.predicted_fm.toFixed(2) : '-'}</td>
+                    <td>${r.fm_zone || '-'}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+const ctxT = document.getElementById('chartTemp').getContext('2d');
+const ctxM = document.getElementById('chartMoist').getContext('2d');
+
+const tempChart = new Chart(ctxT, {
+  type: 'line',
+  data: { labels: [], datasets: [{ label: 'Temperature (°C)', data: [], tension:0.2 }] },
+  options: { scales: { x: { display:true }, y: { beginAtZero:false } } }
+});
+
+const moistChart = new Chart(ctxM, {
+  type: 'line',
+  data: { labels: [], datasets: [{ label: 'Moisture (%)', data: [], tension:0.2 }] },
+  options: { scales: { x: { display:true }, y: { beginAtZero:true, max:100 } } }
+});
+
+function updateCharts() {
+  tempChart.data.labels = readings.map(r => new Date(r.ts).toLocaleTimeString());
+  tempChart.data.datasets[0].data = readings.map(r => r.temperature || 0);
+  tempChart.update();
+
+  moistChart.data.labels = tempChart.data.labels;
+  moistChart.data.datasets[0].data = readings.map(r => r.moisture_pct || 0);
+  moistChart.update();
+}
+
+const socket = io();
+socket.on('connect', () => console.log('Socket connected'));
+socket.on('new_reading', (data) => {
+  readings.push(data);
+  if (readings.length > 500) readings.shift();
+  renderTable();
+  updateCharts();
+});
+
+fetchRecent();
+</script>
+</body>
+</html>
